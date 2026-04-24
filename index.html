@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BFHL API - Graph Processor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 1200px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+            min-height: 500px;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        .section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .section p {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        textarea {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: none;
+            transition: border-color 0.3s ease;
+            background: #f9f9f9;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-clear:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-copy {
+            background: #f0f0f0;
+            color: #333;
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .btn-copy:hover {
+            background: #e0e0e0;
+        }
+
+        #response {
+            flex: 1;
+            background: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #333;
+            display: none;
+        }
+
+        #response.show {
+            display: block;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-loading {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #999;
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .example-hint {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            color: #004085;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #667eea;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .syntax-highlight {
+            color: #667eea;
+        }
+
+        .key {
+            color: #881391;
+        }
+
+        .string {
+            color: #0b7500;
+        }
+
+        .number {
+            color: #005cc5;
+        }
+
+        .boolean {
+            color: #d73a49;
+        }
+
+        .null {
+            color: #6f42c1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌳 BFHL Graph Processor</h1>
+            <p>Convert edges into hierarchical tree structures with cycle detection</p>
+        </div>
+
+        <div class="content">
+            <!-- Input Section -->
+            <div class="section">
+                <h2>📥 Input</h2>
+                <p>Enter an array of edges in format "X->Y" where X,Y are uppercase letters A-Z</p>
+                <div class="example-hint">
+                    <strong>Example:</strong> ["A->B", "A->C", "B->D"]
+                </div>
+                <textarea id="input" placeholder='["A->B", "A->C", "B->D"]' spellcheck="false"></textarea>
+                <div class="button-group">
+                    <button class="btn-submit" id="submit">📤 Process</button>
+                    <button class="btn-clear" id="clear">🗑️ Clear</button>
+                </div>
+                <div class="error-message" id="errorMessage"></div>
+            </div>
+
+            <!-- Output Section -->
+            <div class="section">
+                <h2>📤 Output</h2>
+                <div class="output-header">
+                    <span id="statusBadge"></span>
+                    <button class="btn-copy" id="copy" style="display: none;">📋 Copy</button>
+                </div>
+                <div id="responseContainer" style="flex: 1; display: flex; flex-direction: column;">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📄</div>
+                        <p>Response will appear here</p>
+                    </div>
+                </div>
+                <textarea id="response" spellcheck="false"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const inputField = document.getElementById('input');
+        const submitBtn = document.getElementById('submit');
+        const clearBtn = document.getElementById('clear');
+        const copyBtn = document.getElementById('copy');
+        const responseField = document.getElementById('response');
+        const responseContainer = document.getElementById('responseContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        const statusBadge = document.getElementById('statusBadge');
+
+        // Event Listeners
+        submitBtn.addEventListener('click', processInput);
+        clearBtn.addEventListener('click', clearAll);
+        copyBtn.addEventListener('click', copyToClipboard);
+        inputField.addEventListener('keypress', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') processInput();
+        });
+
+        // Process Input
+        async function processInput() {
+            // Clear previous errors
+            errorMessage.classList.remove('show');
+            errorMessage.textContent = '';
+
+            // Get input
+            const inputText = inputField.value.trim();
+            if (!inputText) {
+                showError('Please enter an array of edges');
+                return;
+            }
+
+            // Parse JSON
+            let data;
+            try {
+                data = JSON.parse(inputText);
+            } catch (e) {
+                showError(`Invalid JSON: ${e.message}`);
+                return;
+            }
+
+            // Validate is array
+            if (!Array.isArray(data)) {
+                showError('Input must be an array');
+                return;
+            }
+
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading" style="margin-right: 8px;"></span>Processing...';
+            updateStatus('loading', 'Processing...');
+
+            try {
+                // Make API call
+                const response = await fetch('http://localhost:3000/bfhl', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ data })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+
+                // Display response
+                displayResponse(result);
+                updateStatus('success', '✓ Success');
+            } catch (error) {
+                showError(`API Error: ${error.message}`);
+                updateStatus('error', '✗ Error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '📤 Process';
+            }
+        }
+
+        // Display Response
+        function displayResponse(data) {
+            // Format JSON with syntax highlighting
+            const formatted = JSON.stringify(data, null, 2);
+            responseField.textContent = formatted;
+            responseField.classList.add('show');
+            responseContainer.style.display = 'none';
+            copyBtn.style.display = 'block';
+        }
+
+        // Show Error
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+            responseField.classList.remove('show');
+            responseContainer.style.display = 'flex';
+            copyBtn.style.display = 'none';
+        }
+
+        // Update Status Badge
+        function updateStatus(status, text) {
+            statusBadge.textContent = text;
+            statusBadge.className = `status-badge status-${status}`;
+        }
+
+        // Copy to Clipboard
+        function copyToClipboard() {
+            responseField.select();
+            document.execCommand('copy');
+            
+            const originalText = copyBtn.textContent;
+            copyBtn.textContent = '✓ Copied!';
+            setTimeout(() => {
+                copyBtn.textContent = originalText;
+            }, 2000);
+        }
+
+        // Clear All
+        function clearAll() {
+            inputField.value = '';
+            responseField.value = '';
+            responseField.classList.remove('show');
+            responseContainer.style.display = 'flex';
+            errorMessage.classList.remove('show');
+            copyBtn.style.display = 'none';
+            statusBadge.textContent = '';
+            statusBadge.className = 'status-badge';
+            inputField.focus();
+        }
+
+        // Load example on first visit
+        window.addEventListener('load', () => {
+            if (!localStorage.getItem('bfhl-visited')) {
+                inputField.value = '["A->B", "A->C", "B->D"]';
+                localStorage.setItem('bfhl-visited', 'true');
+            }
+            inputField.focus();
+        });
+    </script>
+</body>
+</html>
